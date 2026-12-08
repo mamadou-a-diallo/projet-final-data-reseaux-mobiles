@@ -1,0 +1,14 @@
+# Environnement de validation : Python 3.14.6 (Anaconda, Windows 64 bits)
+
+# Manipulation et préparation des données
+pandas==3.0.3
+numpy==2.4.6
+
+# Traitements géographiques
+geopandas==1.2.0
+
+# Lecture et écriture des fichiers Parquet
+pyarrow==23.0.1
+
+# Collecte des données distantes
+requests==2.34.2

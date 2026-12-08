@@ -1,12 +1,46 @@
-# Fichier .gitignore : la liste de ce que Git ne doit jamais publier sur GitHub.
+# Fichier .gitignore : liste des fichiers et dossiers à exclure du suivi Git.
 
-# Secrets : mots de passe et clés d'API
+# Données locales
+data/*/*
+
+# Conservation de l'arborescence GitHub
+!data/*/.gitkeep
+
+# Fichiers techniques créés automatiquement par Jupyter et Python
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Journaux d'exécution
+logs/
+
+# Secrets : Environnements virtuels et mots de passe et clés d'API
 .env
+.venv/
+venv/
 
 # Fichiers système créés automatiquement par Mac et Windows
 .DS_Store
 Thumbs.db
 
-# Fichiers techniques créés automatiquement par Jupyter et Python
-.ipynb_checkpoints/
-__pycache__/
+# Fichiers temporaires Microsoft Office
+~$*
+*.tmp
+
+# Notebook temporaire de test du pipeline
+notebooks/test_pipeline.ipynb
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
