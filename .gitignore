@@ -14,8 +14,12 @@ __pycache__/
 # Journaux d'exécution
 logs/
 
-# Secrets : Environnements virtuels et mots de passe et clés d'API
+# Secrets : mots de passe et clés d'API
 .env
+.env.*
+!.env.example
+
+# Environnements virtuels Python
 .venv/
 venv/
 
@@ -26,6 +30,9 @@ Thumbs.db
 # Fichiers temporaires Microsoft Office
 ~$*
 *.tmp
+
+# Sauvegardes automatiques MySQL Workbench
+*.mwb.bak
 
 # Notebook temporaire de test du pipeline
 notebooks/test_pipeline.ipynb

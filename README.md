@@ -55,8 +55,8 @@ L’augmentation de la consommation des données mobiles et le développement de
 - [x] Préparation individuelle des données (nettoyage et homogénéisation)
 - [x] Harmonisation intersources et validation des datasets finaux
 - [x] Automatisation et validation du pipeline de préparation
-- [ ] Modélisation et création de la base MySQL
-- [ ] Injection automatisée des données et validation du pipeline ETL complet
+- [x] Modélisation et création de la base MySQL
+- [x] Injection automatisée des données et validation du pipeline ETL complet
 - [ ] Analyse exploratoire des données (EDA), requêtes SQL et calcul des KPI
 - [ ] Développement de l'API REST avec FastAPI
 - [ ] Création du tableau de bord Power BI

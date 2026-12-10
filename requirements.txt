@@ -12,3 +12,7 @@ pyarrow==23.0.1
 
 # Collecte des données distantes
 requests==2.34.2
+
+python-dotenv==1.2.1
+SQLAlchemy==2.0.51
+PyMySQL==1.2.4

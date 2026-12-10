@@ -165,6 +165,11 @@ def homogeneiser(df_anfr_site_clean, date_maj_anfr):
 
     df_anfr_site_clean = df_anfr_site_clean.rename(columns=renommage_anfr)
 
+    # Normalisation des codes postaux sur cinq caractères
+    df_anfr_site_clean["code_postal"] = (
+        df_anfr_site_clean["code_postal"].str.strip().str.zfill(5)
+    )
+    
     # Séparation des coordonnées géographiques
     df_anfr_site_clean[["latitude", "longitude"]] = (
         df_anfr_site_clean["coordonnees"].str.split(",", expand=True)
@@ -302,7 +307,7 @@ def controler_anfr(df_anfr_site_clean, nb_lignes_attendu):
         .map(mapping_generation)
     )
 
-    # Les cinq contrôles qualité finaux
+    # Les cinq catégories de contrôles qualité finaux
     controles = {
         "Volume : dimensions et structure conformes":
             nb_lignes_attendu > 0
@@ -323,7 +328,11 @@ def controler_anfr(df_anfr_site_clean, nb_lignes_attendu):
             ),
 
         "Cohérence : correspondance technologie / génération":
-            (generation_attendue == df_anfr_site_clean["generation"]).fillna(False).all()
+            (generation_attendue == df_anfr_site_clean["generation"]).fillna(False).all(),
+
+        "Cohérence : codes postaux sur cinq chiffres":
+            df_anfr_site_clean["code_postal"].str.fullmatch(r"[0-9]{5}", na=False).all()
+        
     }
 
     controler(controles)
