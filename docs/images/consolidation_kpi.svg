@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+<title id="title">Consolidation territoriale des KPI dans MySQL</title>
+<desc id="desc">Les trois tables sont agrégées séparément au même niveau territorial. Les agrégats ANFR et ARCEP sont joints à gauche au référentiel territorial issu de geo_communes, puis les six KPI sont consolidés. Le GeoParquet ne participe pas à ces jointures.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 5 L0 10 Z" fill="#475569"/></marker></defs>
+<rect width="1000" height="510" rx="16" fill="#ffffff" stroke="#cbd5e1"/>
+<g font-family="Arial, sans-serif" text-anchor="middle">
+<text x="500" y="35" font-size="23" font-weight="700" fill="#172b42">Consolidation territoriale des KPI dans MySQL</text>
+<text x="500" y="59" font-size="14" fill="#475569">Maille communale ou départementale · Agrégations indépendantes avant jointure</text>
+<g stroke-width="1.5">
+<rect x="30" y="82" width="300" height="70" rx="9" fill="#dbeafe" stroke="#3b82f6"/>
+<rect x="350" y="82" width="300" height="70" rx="9" fill="#ccfbf1" stroke="#0d9488"/>
+<rect x="670" y="82" width="300" height="70" rx="9" fill="#f3e8ff" stroke="#9333ea"/>
+<rect x="30" y="187" width="300" height="75" rx="9" fill="#eff6ff" stroke="#3b82f6"/>
+<rect x="350" y="187" width="300" height="75" rx="9" fill="#f0fdfa" stroke="#0d9488"/>
+<rect x="670" y="187" width="300" height="75" rx="9" fill="#faf5ff" stroke="#9333ea"/>
+</g>
+<g font-size="18" font-weight="700"><text x="180" y="110" fill="#1e3a8a">geo_communes</text><text x="500" y="110" fill="#115e59">anfr_site</text><text x="820" y="110" fill="#581c87">arcep_qos</text></g>
+<g font-size="15" fill="#334155"><text x="180" y="134">Population et superficie</text><text x="500" y="134">Installations radio</text><text x="820" y="134">Mesures QoS</text></g>
+<g stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)"><path d="M180 152 V183"/><path d="M500 152 V183"/><path d="M820 152 V183"/></g>
+<g font-size="15" font-weight="700"><text x="180" y="211" fill="#1e3a8a">Référentiel territorial</text><text x="500" y="211" fill="#115e59">Agrégation ANFR</text><text x="820" y="211" fill="#581c87">Agrégation ARCEP</text></g>
+<g font-size="14" fill="#334155"><text x="180" y="233">Population et superficie totales</text><text x="500" y="233">Nombre de supports distincts</text><text x="820" y="233">Médianes et effectifs valides</text><text x="180" y="251">Une ligne par territoire</text><text x="500" y="251">Une ligne par territoire couvert</text><text x="820" y="251">Une ligne par territoire mesuré</text></g>
+<g stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)"><path d="M180 262 V310"/><path d="M500 262 V310"/><path d="M820 262 V310"/></g>
+<rect x="30" y="315" width="940" height="78" rx="9" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+<text x="500" y="341" font-size="18" font-weight="700" fill="#1e293b">LEFT JOIN des agrégats ANFR et ARCEP au référentiel territorial</text>
+<text x="500" y="363" font-size="15" fill="#334155">Clé : code_insee ou code_departement</text>
+<text x="500" y="382" font-size="14" fill="#475569">Tous les territoires conservés · Une ligne par territoire</text>
+<path d="M500 393 V420" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+<rect x="30" y="425" width="940" height="58" rx="9" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="500" y="449" font-size="18" font-weight="700" fill="#14532d">Calcul et consolidation des six KPI</text>
+<text x="500" y="470" font-size="14" fill="#166534">Vues communale et départementale · Exploitation FastAPI / Power BI</text>
+</g></svg>
