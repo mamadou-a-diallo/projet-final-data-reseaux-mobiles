@@ -348,3 +348,12 @@ L'actualisation repose sur le remplacement intégral du contenu des tables, sans
 La suppression des anciennes données, l'injection et les contrôles post-injection sont regroupés dans une transaction unique garantissant la validation ou l'annulation de l'ensemble des modifications.
 
 Les résultats de validation sont présentés dans [validation_pipeline.md](validation_pipeline.md).
+
+
+## Vues SQL d'exploitation
+
+Deux vues SQL non matérialisées, `vue_kpi_communes` et `vue_kpi_departements`, ont été créées et enrichies à l'issue de l'analyse exploratoire afin de centraliser les KPI territoriaux, leurs catégories et les indicateurs de contextualisation radio.
+
+Ces vues exploitent les tables existantes sans modifier le modèle physique de données ni les contraintes d'intégrité.
+
+Leurs règles de calcul, leur structure et leurs résultats de validation sont détaillés dans la documentation [Exploitation SQL des données radiomobiles](exploitation_sql.md).

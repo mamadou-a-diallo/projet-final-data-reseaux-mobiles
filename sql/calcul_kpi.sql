@@ -697,14 +697,14 @@ ORDER BY g.code_departement;
 -- ----------------------------------------------------------------
 
 -- ----------------------------------------------------------------
--- 4.1. Création de la vue communale
+-- 4.1. Vue consolidée des KPI au niveau communal
+-- Intégration des catégories et des indicateurs de contextualisation
+-- radio spécifiques aux protocoles DOWNLOAD et UPLOAD.
 -- ----------------------------------------------------------------
 
-CREATE OR REPLACE
-SQL SECURITY INVOKER
-VIEW vue_kpi_communes AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW vue_kpi_communes AS
 
--- Comptage des supports physiques distincts par commune
+-- Agrégation des supports physiques distincts par commune
 WITH supports_communes AS (
 
     SELECT
@@ -712,18 +712,16 @@ WITH supports_communes AS (
         COUNT(DISTINCT id_support) AS nb_supports
 
     FROM anfr_site
-
     GROUP BY code_insee
 ),
 
--- Sélection et regroupement des mesures QoS valides
+-- Sélection indépendante des mesures QoS valides
 mesures_communes AS (
 
-    -- Débits DL et UL selon le protocole associé
+    -- Débits DL et UL : conservation des débits nuls
     SELECT
         code_insee,
         protocole AS indicateur,
-
         CASE
             WHEN protocole = 'DOWNLOAD' THEN debit_dl
             WHEN protocole = 'UPLOAD' THEN debit_ul
@@ -736,27 +734,65 @@ mesures_communes AS (
 
     UNION ALL
 
-    -- Mesures RSRP valides, tous protocoles confondus
+    -- RSRP global : tous protocoles confondus
     SELECT
         code_insee,
         'RSRP' AS indicateur,
         rsrp AS valeur
 
     FROM arcep_qos
-
     WHERE rsrp IS NOT NULL
 
     UNION ALL
 
-    -- Mesures RSRQ valides, tous protocoles confondus
+    -- RSRQ global : tous protocoles confondus
     SELECT
         code_insee,
         'RSRQ' AS indicateur,
         rsrq AS valeur
 
     FROM arcep_qos
+    WHERE rsrq IS NOT NULL
+
+    UNION ALL
+
+    -- RSRP spécifique DL/UL : paires débit/RSRP valides
+    SELECT
+        code_insee,
+        CASE
+            WHEN protocole = 'DOWNLOAD' THEN 'RSRP_DL'
+            WHEN protocole = 'UPLOAD' THEN 'RSRP_UL'
+        END AS indicateur,
+        rsrp AS valeur
+
+    FROM arcep_qos
+
+    WHERE rsrp IS NOT NULL
+      AND (
+          (protocole = 'DOWNLOAD' AND debit_dl IS NOT NULL)
+          OR
+          (protocole = 'UPLOAD' AND debit_ul IS NOT NULL)
+      )
+
+    UNION ALL
+
+    -- RSRQ spécifique DL/UL : paires débit/RSRQ valides
+    SELECT
+        code_insee,
+        CASE
+            WHEN protocole = 'DOWNLOAD' THEN 'RSRQ_DL'
+            WHEN protocole = 'UPLOAD' THEN 'RSRQ_UL'
+        END AS indicateur,
+        rsrq AS valeur
+
+    FROM arcep_qos
 
     WHERE rsrq IS NOT NULL
+      AND (
+          (protocole = 'DOWNLOAD' AND debit_dl IS NOT NULL)
+          OR
+          (protocole = 'UPLOAD' AND debit_ul IS NOT NULL)
+      )
 ),
 
 -- Classement des mesures par commune et indicateur
@@ -781,119 +817,300 @@ mesures_classees AS (
     FROM mesures_communes
 ),
 
--- Calcul des quatre médianes QoS et des effectifs associés
+-- Calcul des médianes et de leurs effectifs associés
 medianes_communes AS (
 
     SELECT
         code_insee,
 
-        -- Débit descendant médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'DOWNLOAD' THEN valeur END), 2
-        ) AS debit_dl_median,
+        -- Débit descendant médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'DOWNLOAD' THEN valeur
+        END), 2) AS debit_dl_median,
 
-        MAX(
-            CASE WHEN indicateur = 'DOWNLOAD' THEN nb_mesures END
-        ) AS nb_mesures_dl,
+        MAX(CASE
+            WHEN indicateur = 'DOWNLOAD' THEN nb_mesures
+        END) AS nb_mesures_dl,
 
-        -- Débit montant médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'UPLOAD' THEN valeur END), 2
-        ) AS debit_ul_median,
+        -- Débit montant médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'UPLOAD' THEN valeur
+        END), 2) AS debit_ul_median,
 
-        MAX(
-            CASE WHEN indicateur = 'UPLOAD' THEN nb_mesures END
-        ) AS nb_mesures_ul,
+        MAX(CASE
+            WHEN indicateur = 'UPLOAD' THEN nb_mesures
+        END) AS nb_mesures_ul,
 
-        -- RSRP médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'RSRP' THEN valeur END), 2
-        ) AS rsrp_median,
+        -- RSRP global médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRP' THEN valeur
+        END), 2) AS rsrp_median,
 
-        MAX(
-            CASE WHEN indicateur = 'RSRP' THEN nb_mesures END
-        ) AS nb_mesures_rsrp,
+        MAX(CASE
+            WHEN indicateur = 'RSRP' THEN nb_mesures
+        END) AS nb_mesures_rsrp,
 
-        -- RSRQ médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'RSRQ' THEN valeur END), 2
-        ) AS rsrq_median,
+        -- RSRQ global médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRQ' THEN valeur
+        END), 2) AS rsrq_median,
 
-        MAX(
-            CASE WHEN indicateur = 'RSRQ' THEN nb_mesures END
-        ) AS nb_mesures_rsrq
+        MAX(CASE
+            WHEN indicateur = 'RSRQ' THEN nb_mesures
+        END) AS nb_mesures_rsrq,
+
+        -- RSRP spécifique DOWNLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRP_DL' THEN valeur
+        END), 2) AS rsrp_dl_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRP_DL' THEN nb_mesures
+        END) AS nb_mesures_rsrp_dl,
+
+        -- RSRQ spécifique DOWNLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRQ_DL' THEN valeur
+        END), 2) AS rsrq_dl_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRQ_DL' THEN nb_mesures
+        END) AS nb_mesures_rsrq_dl,
+
+        -- RSRP spécifique UPLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRP_UL' THEN valeur
+        END), 2) AS rsrp_ul_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRP_UL' THEN nb_mesures
+        END) AS nb_mesures_rsrp_ul,
+
+        -- RSRQ spécifique UPLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRQ_UL' THEN valeur
+        END), 2) AS rsrq_ul_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRQ_UL' THEN nb_mesures
+        END) AS nb_mesures_rsrq_ul
 
     FROM mesures_classees
 
     -- Sélection du ou des rangs centraux
+    -- Effectif impair : une valeur centrale
+    -- Effectif pair : deux valeurs centrales
     WHERE rang IN (
         (nb_mesures + 1) DIV 2,
         (nb_mesures + 2) DIV 2
     )
 
-    -- Une seule ligne par commune
     GROUP BY code_insee
+),
+
+-- Consolidation des KPI et des indicateurs radio spécifiques
+kpi_communes AS (
+
+    SELECT
+        -- Identification du territoire
+        g.code_insee,
+        g.nom_commune,
+        g.code_departement,
+        g.nom_departement,
+
+        -- Données démographiques et infrastructurelles
+        g.population,
+        g.surface_km2,
+        IFNULL(s.nb_supports, 0) AS nb_supports,
+
+        -- Densité de population
+        ROUND(
+            g.population / NULLIF(g.surface_km2, 0), 2
+        ) AS densite_population,
+
+        -- Habitants par site mobile
+        ROUND(
+            g.population / NULLIF(s.nb_supports, 0), 2
+        ) AS habitants_par_site,
+
+        -- KPI QoS globaux et effectifs associés
+        m.debit_dl_median,
+        IFNULL(m.nb_mesures_dl, 0) AS nb_mesures_dl,
+
+        m.debit_ul_median,
+        IFNULL(m.nb_mesures_ul, 0) AS nb_mesures_ul,
+
+        m.rsrp_median,
+        IFNULL(m.nb_mesures_rsrp, 0) AS nb_mesures_rsrp,
+
+        m.rsrq_median,
+        IFNULL(m.nb_mesures_rsrq, 0) AS nb_mesures_rsrq,
+
+        -- Indicateurs radio spécifiques DOWNLOAD
+        m.rsrp_dl_median,
+        IFNULL(m.nb_mesures_rsrp_dl, 0) AS nb_mesures_rsrp_dl,
+
+        m.rsrq_dl_median,
+        IFNULL(m.nb_mesures_rsrq_dl, 0) AS nb_mesures_rsrq_dl,
+
+        -- Indicateurs radio spécifiques UPLOAD
+        m.rsrp_ul_median,
+        IFNULL(m.nb_mesures_rsrp_ul, 0) AS nb_mesures_rsrp_ul,
+
+        m.rsrq_ul_median,
+        IFNULL(m.nb_mesures_rsrq_ul, 0) AS nb_mesures_rsrq_ul
+
+    FROM geo_communes g
+
+    -- Conservation des communes sans support physique
+    LEFT JOIN supports_communes s
+        ON g.code_insee = s.code_insee
+
+    -- Conservation des communes sans mesure QoS
+    LEFT JOIN medianes_communes m
+        ON g.code_insee = m.code_insee
 )
 
--- Consolidation des six KPI au niveau communal
+-- ----------------------------------------------------------------
+-- Catégorisation des six KPI et qualification des effectifs
+-- radio spécifiques selon les règles validées dans l'EDA
+-- ----------------------------------------------------------------
+
 SELECT
     -- Identification du territoire
-    g.code_insee,
-    g.nom_commune,
-    g.code_departement,
-    g.nom_departement,
+    k.code_insee,
+    k.nom_commune,
+    k.code_departement,
+    k.nom_departement,
 
     -- Données démographiques et infrastructurelles
-    g.population,
-    g.surface_km2,
-    IFNULL(s.nb_supports, 0) AS nb_supports,
+    k.population,
+    k.surface_km2,
+    k.nb_supports,
 
-    -- KPI 3.1 : densité de population
-    ROUND(
-        g.population / NULLIF(g.surface_km2, 0), 2
-    ) AS densite_population,
+    -- KPI de contexte
+    k.densite_population,
+    k.habitants_par_site,
 
-    -- KPI 3.2 : habitants par site mobile
-    ROUND(
-        g.population / NULLIF(s.nb_supports, 0), 2
-    ) AS habitants_par_site,
+    -- KPI QoS globaux et effectifs associés
+    k.debit_dl_median,
+    k.nb_mesures_dl,
+    k.debit_ul_median,
+    k.nb_mesures_ul,
+    k.rsrp_median,
+    k.nb_mesures_rsrp,
+    k.rsrq_median,
+    k.nb_mesures_rsrq,
 
-    -- KPI 3.3 : débit descendant médian
-    m.debit_dl_median,
-    IFNULL(m.nb_mesures_dl, 0) AS nb_mesures_dl,
+    -- Indicateurs radio spécifiques DOWNLOAD
+    k.rsrp_dl_median,
+    k.nb_mesures_rsrp_dl,
+    k.rsrq_dl_median,
+    k.nb_mesures_rsrq_dl,
 
-    -- KPI 3.4 : débit montant médian
-    m.debit_ul_median,
-    IFNULL(m.nb_mesures_ul, 0) AS nb_mesures_ul,
+    -- Indicateurs radio spécifiques UPLOAD
+    k.rsrp_ul_median,
+    k.nb_mesures_rsrp_ul,
+    k.rsrq_ul_median,
+    k.nb_mesures_rsrq_ul,
 
-    -- KPI 3.5 : RSRP médian
-    m.rsrp_median,
-    IFNULL(m.nb_mesures_rsrp, 0) AS nb_mesures_rsrp,
+    -- Catégorie de densité de population
+    CASE
+        WHEN densite_population IS NULL THEN 'Données indisponibles'
+        WHEN densite_population < 50 THEN 'Faible'
+        WHEN densite_population < 150 THEN 'Modéré'
+        WHEN densite_population < 500 THEN 'Élevé'
+        ELSE 'Très élevé'
+    END AS categorie_densite_population,
 
-    -- KPI 3.6 : RSRQ médian
-    m.rsrq_median,
-    IFNULL(m.nb_mesures_rsrq, 0) AS nb_mesures_rsrq
+    -- Catégorie du nombre d'habitants par site
+    CASE
+        WHEN habitants_par_site IS NULL THEN 'Données indisponibles'
+        WHEN habitants_par_site < 500 THEN 'Faible'
+        WHEN habitants_par_site < 1000 THEN 'Modéré'
+        WHEN habitants_par_site < 1500 THEN 'Élevé'
+        ELSE 'Très élevé'
+    END AS categorie_habitants_par_site,
 
--- Utilisation du référentiel communal
-FROM geo_communes g
+    -- Catégorie du débit DL
+    CASE
+        WHEN debit_dl_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_dl < 16 THEN 'Effectif insuffisant'
+        WHEN debit_dl_median < 30 THEN 'Très faible'
+        WHEN debit_dl_median < 100 THEN 'Faible'
+        WHEN debit_dl_median < 200 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_debit_dl_median,
 
--- Conservation des communes sans support physique
-LEFT JOIN supports_communes s
-    ON g.code_insee = s.code_insee
+    -- Catégorie du débit UL
+    CASE
+        WHEN debit_ul_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_ul < 8 THEN 'Effectif insuffisant'
+        WHEN debit_ul_median < 5 THEN 'Très faible'
+        WHEN debit_ul_median < 15 THEN 'Faible'
+        WHEN debit_ul_median < 30 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_debit_ul_median,
 
--- Conservation des communes sans mesure QoS
-LEFT JOIN medianes_communes m
-    ON g.code_insee = m.code_insee;
+    -- Catégorie du RSRP global
+    CASE
+        WHEN rsrp_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrp < 100 THEN 'Effectif insuffisant'
+        WHEN rsrp_median < -110 THEN 'Très faible'
+        WHEN rsrp_median < -105 THEN 'Faible'
+        WHEN rsrp_median < -100 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_rsrp_median,
+
+    -- Catégorie du RSRQ global
+    CASE
+        WHEN rsrq_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrq < 100 THEN 'Effectif insuffisant'
+        WHEN rsrq_median < -15 THEN 'Très faible'
+        WHEN rsrq_median < -12 THEN 'Faible'
+        WHEN rsrq_median < -10 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_rsrq_median,
+
+    -- Statut d'effectif du RSRP spécifique DOWNLOAD
+    CASE
+        WHEN rsrp_dl_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrp_dl < 10 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrp_dl,
+
+    -- Statut d'effectif du RSRQ spécifique DOWNLOAD
+    CASE
+        WHEN rsrq_dl_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrq_dl < 10 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrq_dl,
+
+    -- Statut d'effectif du RSRP spécifique UPLOAD
+    CASE
+        WHEN rsrp_ul_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrp_ul < 5 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrp_ul,
+
+    -- Statut d'effectif du RSRQ spécifique UPLOAD
+    CASE
+        WHEN rsrq_ul_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrq_ul < 5 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrq_ul
+
+FROM kpi_communes k;
     
 -- ----------------------------------------------------------------
--- 4.2. Création de la vue départementale
+-- 4.2. Vue consolidée des KPI au niveau départemental
+-- Intégration des catégories et des indicateurs de contextualisation
+-- radio spécifiques aux protocoles DOWNLOAD et UPLOAD.
 -- ----------------------------------------------------------------
 
-CREATE OR REPLACE
-SQL SECURITY INVOKER
-VIEW vue_kpi_departements AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW vue_kpi_departements AS
 
--- Agrégation des données démographiques par département
+-- Agrégation de la population et des superficies départementales
 WITH population_departements AS (
 
     SELECT
@@ -903,11 +1120,10 @@ WITH population_departements AS (
         SUM(surface_km2) AS surface_km2
 
     FROM geo_communes
-
     GROUP BY code_departement, nom_departement
 ),
 
--- Comptage des supports physiques distincts par département
+-- Agrégation des supports physiques distincts par département
 supports_departements AS (
 
     SELECT
@@ -916,21 +1132,20 @@ supports_departements AS (
 
     FROM anfr_site a
 
-    -- Rattachement au référentiel territorial
+    -- Rattachement départemental via le référentiel communal
     INNER JOIN geo_communes g
         ON a.code_insee = g.code_insee
 
     GROUP BY g.code_departement
 ),
 
--- Sélection et regroupement des mesures QoS valides
+-- Sélection indépendante des mesures QoS valides
 mesures_qos AS (
 
-    -- Débits DL et UL selon le protocole associé
+    -- Débits DL et UL : conservation des débits nuls
     SELECT
         code_insee,
         protocole AS indicateur,
-
         CASE
             WHEN protocole = 'DOWNLOAD' THEN debit_dl
             WHEN protocole = 'UPLOAD' THEN debit_ul
@@ -943,30 +1158,68 @@ mesures_qos AS (
 
     UNION ALL
 
-    -- Mesures RSRP valides, tous protocoles confondus
+    -- RSRP global : tous protocoles confondus
     SELECT
         code_insee,
         'RSRP' AS indicateur,
         rsrp AS valeur
 
     FROM arcep_qos
-
     WHERE rsrp IS NOT NULL
 
     UNION ALL
 
-    -- Mesures RSRQ valides, tous protocoles confondus
+    -- RSRQ global : tous protocoles confondus
     SELECT
         code_insee,
         'RSRQ' AS indicateur,
         rsrq AS valeur
 
     FROM arcep_qos
+    WHERE rsrq IS NOT NULL
+
+    UNION ALL
+
+    -- RSRP spécifique DL/UL : paires débit/RSRP valides
+    SELECT
+        code_insee,
+        CASE
+            WHEN protocole = 'DOWNLOAD' THEN 'RSRP_DL'
+            WHEN protocole = 'UPLOAD' THEN 'RSRP_UL'
+        END AS indicateur,
+        rsrp AS valeur
+
+    FROM arcep_qos
+
+    WHERE rsrp IS NOT NULL
+      AND (
+          (protocole = 'DOWNLOAD' AND debit_dl IS NOT NULL)
+          OR
+          (protocole = 'UPLOAD' AND debit_ul IS NOT NULL)
+      )
+
+    UNION ALL
+
+    -- RSRQ spécifique DL/UL : paires débit/RSRQ valides
+    SELECT
+        code_insee,
+        CASE
+            WHEN protocole = 'DOWNLOAD' THEN 'RSRQ_DL'
+            WHEN protocole = 'UPLOAD' THEN 'RSRQ_UL'
+        END AS indicateur,
+        rsrq AS valeur
+
+    FROM arcep_qos
 
     WHERE rsrq IS NOT NULL
+      AND (
+          (protocole = 'DOWNLOAD' AND debit_dl IS NOT NULL)
+          OR
+          (protocole = 'UPLOAD' AND debit_ul IS NOT NULL)
+      )
 ),
 
--- Rattachement départemental des mesures QoS individuelles
+-- Rattachement départemental de l'ensemble des mesures QoS
 mesures_departements AS (
 
     SELECT
@@ -1002,107 +1255,285 @@ mesures_classees AS (
     FROM mesures_departements
 ),
 
--- Calcul des quatre médianes QoS et des effectifs associés
+-- Calcul des médianes et de leurs effectifs associés
 medianes_departements AS (
 
     SELECT
         code_departement,
 
-        -- Débit descendant médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'DOWNLOAD' THEN valeur END), 2
-        ) AS debit_dl_median,
+        -- Débit descendant médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'DOWNLOAD' THEN valeur
+        END), 2) AS debit_dl_median,
 
-        MAX(
-            CASE WHEN indicateur = 'DOWNLOAD' THEN nb_mesures END
-        ) AS nb_mesures_dl,
+        MAX(CASE
+            WHEN indicateur = 'DOWNLOAD' THEN nb_mesures
+        END) AS nb_mesures_dl,
 
-        -- Débit montant médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'UPLOAD' THEN valeur END), 2
-        ) AS debit_ul_median,
+        -- Débit montant médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'UPLOAD' THEN valeur
+        END), 2) AS debit_ul_median,
 
-        MAX(
-            CASE WHEN indicateur = 'UPLOAD' THEN nb_mesures END
-        ) AS nb_mesures_ul,
+        MAX(CASE
+            WHEN indicateur = 'UPLOAD' THEN nb_mesures
+        END) AS nb_mesures_ul,
 
-        -- RSRP médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'RSRP' THEN valeur END), 2
-        ) AS rsrp_median,
+        -- RSRP global médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRP' THEN valeur
+        END), 2) AS rsrp_median,
 
-        MAX(
-            CASE WHEN indicateur = 'RSRP' THEN nb_mesures END
-        ) AS nb_mesures_rsrp,
+        MAX(CASE
+            WHEN indicateur = 'RSRP' THEN nb_mesures
+        END) AS nb_mesures_rsrp,
 
-        -- RSRQ médian et effectif
-        ROUND(
-            AVG(CASE WHEN indicateur = 'RSRQ' THEN valeur END), 2
-        ) AS rsrq_median,
+        -- RSRQ global médian
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRQ' THEN valeur
+        END), 2) AS rsrq_median,
 
-        MAX(
-            CASE WHEN indicateur = 'RSRQ' THEN nb_mesures END
-        ) AS nb_mesures_rsrq
+        MAX(CASE
+            WHEN indicateur = 'RSRQ' THEN nb_mesures
+        END) AS nb_mesures_rsrq,
+
+        -- RSRP spécifique DOWNLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRP_DL' THEN valeur
+        END), 2) AS rsrp_dl_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRP_DL' THEN nb_mesures
+        END) AS nb_mesures_rsrp_dl,
+
+        -- RSRQ spécifique DOWNLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRQ_DL' THEN valeur
+        END), 2) AS rsrq_dl_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRQ_DL' THEN nb_mesures
+        END) AS nb_mesures_rsrq_dl,
+
+        -- RSRP spécifique UPLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRP_UL' THEN valeur
+        END), 2) AS rsrp_ul_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRP_UL' THEN nb_mesures
+        END) AS nb_mesures_rsrp_ul,
+
+        -- RSRQ spécifique UPLOAD
+        ROUND(AVG(CASE
+            WHEN indicateur = 'RSRQ_UL' THEN valeur
+        END), 2) AS rsrq_ul_median,
+
+        MAX(CASE
+            WHEN indicateur = 'RSRQ_UL' THEN nb_mesures
+        END) AS nb_mesures_rsrq_ul
 
     FROM mesures_classees
 
     -- Sélection du ou des rangs centraux
+    -- Effectif impair : une valeur centrale
+    -- Effectif pair : deux valeurs centrales
     WHERE rang IN (
         (nb_mesures + 1) DIV 2,
         (nb_mesures + 2) DIV 2
     )
 
-    -- Une seule ligne par département
     GROUP BY code_departement
+),
+
+-- Consolidation des KPI et des indicateurs radio spécifiques
+kpi_departements AS (
+
+    SELECT
+        -- Identification du territoire
+        p.code_departement,
+        p.nom_departement,
+
+        -- Données démographiques et infrastructurelles
+        p.population,
+        p.surface_km2,
+        IFNULL(s.nb_supports, 0) AS nb_supports,
+
+        -- Densité de population
+        ROUND(
+            p.population / NULLIF(p.surface_km2, 0), 2
+        ) AS densite_population,
+
+        -- Habitants par site mobile
+        ROUND(
+            p.population / NULLIF(s.nb_supports, 0), 2
+        ) AS habitants_par_site,
+
+        -- KPI QoS globaux et effectifs associés
+        m.debit_dl_median,
+        IFNULL(m.nb_mesures_dl, 0) AS nb_mesures_dl,
+
+        m.debit_ul_median,
+        IFNULL(m.nb_mesures_ul, 0) AS nb_mesures_ul,
+
+        m.rsrp_median,
+        IFNULL(m.nb_mesures_rsrp, 0) AS nb_mesures_rsrp,
+
+        m.rsrq_median,
+        IFNULL(m.nb_mesures_rsrq, 0) AS nb_mesures_rsrq,
+
+        -- Indicateurs radio spécifiques DOWNLOAD
+        m.rsrp_dl_median,
+        IFNULL(m.nb_mesures_rsrp_dl, 0) AS nb_mesures_rsrp_dl,
+
+        m.rsrq_dl_median,
+        IFNULL(m.nb_mesures_rsrq_dl, 0) AS nb_mesures_rsrq_dl,
+
+        -- Indicateurs radio spécifiques UPLOAD
+        m.rsrp_ul_median,
+        IFNULL(m.nb_mesures_rsrp_ul, 0) AS nb_mesures_rsrp_ul,
+
+        m.rsrq_ul_median,
+        IFNULL(m.nb_mesures_rsrq_ul, 0) AS nb_mesures_rsrq_ul
+
+    FROM population_departements p
+
+    -- Conservation de tous les départements
+    LEFT JOIN supports_departements s
+        ON p.code_departement = s.code_departement
+
+    LEFT JOIN medianes_departements m
+        ON p.code_departement = m.code_departement
 )
 
--- Consolidation des six KPI au niveau départemental
+-- ----------------------------------------------------------------
+-- Catégorisation des six KPI et qualification des effectifs
+-- radio spécifiques selon les règles validées dans l'EDA
+-- ----------------------------------------------------------------
+
 SELECT
     -- Identification du territoire
-    p.code_departement,
-    p.nom_departement,
+    k.code_departement,
+    k.nom_departement,
 
     -- Données démographiques et infrastructurelles
-    p.population,
-    p.surface_km2,
-    IFNULL(s.nb_supports, 0) AS nb_supports,
+    k.population,
+    k.surface_km2,
+    k.nb_supports,
 
-    -- KPI 3.1 : densité de population
-    ROUND(
-        p.population / NULLIF(p.surface_km2, 0), 2
-    ) AS densite_population,
+    -- KPI de contexte
+    k.densite_population,
+    k.habitants_par_site,
 
-    -- KPI 3.2 : habitants par site mobile
-    ROUND(
-        p.population / NULLIF(s.nb_supports, 0), 2
-    ) AS habitants_par_site,
+    -- KPI QoS globaux et effectifs associés
+    k.debit_dl_median,
+    k.nb_mesures_dl,
+    k.debit_ul_median,
+    k.nb_mesures_ul,
+    k.rsrp_median,
+    k.nb_mesures_rsrp,
+    k.rsrq_median,
+    k.nb_mesures_rsrq,
 
-    -- KPI 3.3 : débit descendant médian
-    m.debit_dl_median,
-    IFNULL(m.nb_mesures_dl, 0) AS nb_mesures_dl,
+    -- Indicateurs radio spécifiques DOWNLOAD
+    k.rsrp_dl_median,
+    k.nb_mesures_rsrp_dl,
+    k.rsrq_dl_median,
+    k.nb_mesures_rsrq_dl,
 
-    -- KPI 3.4 : débit montant médian
-    m.debit_ul_median,
-    IFNULL(m.nb_mesures_ul, 0) AS nb_mesures_ul,
+    -- Indicateurs radio spécifiques UPLOAD
+    k.rsrp_ul_median,
+    k.nb_mesures_rsrp_ul,
+    k.rsrq_ul_median,
+    k.nb_mesures_rsrq_ul,
 
-    -- KPI 3.5 : RSRP médian
-    m.rsrp_median,
-    IFNULL(m.nb_mesures_rsrp, 0) AS nb_mesures_rsrp,
+    -- Catégorie de densité de population
+    CASE
+        WHEN densite_population IS NULL THEN 'Données indisponibles'
+        WHEN densite_population < 50 THEN 'Faible'
+        WHEN densite_population < 150 THEN 'Modéré'
+        WHEN densite_population < 500 THEN 'Élevé'
+        ELSE 'Très élevé'
+    END AS categorie_densite_population,
 
-    -- KPI 3.6 : RSRQ médian
-    m.rsrq_median,
-    IFNULL(m.nb_mesures_rsrq, 0) AS nb_mesures_rsrq
+    -- Catégorie du nombre d'habitants par site
+    CASE
+        WHEN habitants_par_site IS NULL THEN 'Données indisponibles'
+        WHEN habitants_par_site < 500 THEN 'Faible'
+        WHEN habitants_par_site < 1000 THEN 'Modéré'
+        WHEN habitants_par_site < 1500 THEN 'Élevé'
+        ELSE 'Très élevé'
+    END AS categorie_habitants_par_site,
 
--- Utilisation du référentiel départemental agrégé
-FROM population_departements p
+    -- Catégorie du débit DL
+    CASE
+        WHEN debit_dl_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_dl < 50 THEN 'Effectif insuffisant'
+        WHEN debit_dl_median < 30 THEN 'Très faible'
+        WHEN debit_dl_median < 100 THEN 'Faible'
+        WHEN debit_dl_median < 200 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_debit_dl_median,
 
--- Conservation de tous les départements
-LEFT JOIN supports_departements s
-    ON p.code_departement = s.code_departement
+    -- Catégorie du débit UL
+    CASE
+        WHEN debit_ul_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_ul < 30 THEN 'Effectif insuffisant'
+        WHEN debit_ul_median < 5 THEN 'Très faible'
+        WHEN debit_ul_median < 15 THEN 'Faible'
+        WHEN debit_ul_median < 30 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_debit_ul_median,
 
-LEFT JOIN medianes_departements m
-    ON p.code_departement = m.code_departement;
+    -- Catégorie du RSRP global
+    CASE
+        WHEN rsrp_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrp < 500 THEN 'Effectif insuffisant'
+        WHEN rsrp_median < -110 THEN 'Très faible'
+        WHEN rsrp_median < -105 THEN 'Faible'
+        WHEN rsrp_median < -100 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_rsrp_median,
 
+    -- Catégorie du RSRQ global
+    CASE
+        WHEN rsrq_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrq < 500 THEN 'Effectif insuffisant'
+        WHEN rsrq_median < -15 THEN 'Très faible'
+        WHEN rsrq_median < -12 THEN 'Faible'
+        WHEN rsrq_median < -10 THEN 'Modéré'
+        ELSE 'Élevé'
+    END AS categorie_rsrq_median,
+
+    -- Statut d'effectif du RSRP spécifique DOWNLOAD
+    CASE
+        WHEN rsrp_dl_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrp_dl < 50 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrp_dl,
+
+    -- Statut d'effectif du RSRQ spécifique DOWNLOAD
+    CASE
+        WHEN rsrq_dl_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrq_dl < 50 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrq_dl,
+
+    -- Statut d'effectif du RSRP spécifique UPLOAD
+    CASE
+        WHEN rsrp_ul_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrp_ul < 30 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrp_ul,
+
+    -- Statut d'effectif du RSRQ spécifique UPLOAD
+    CASE
+        WHEN rsrq_ul_median IS NULL THEN 'Données indisponibles'
+        WHEN nb_mesures_rsrq_ul < 30 THEN 'Effectif insuffisant'
+        ELSE 'Effectif suffisant'
+    END AS statut_rsrq_ul
+
+FROM kpi_departements k;
 
 
 -- ----------------------------------------------------------------
@@ -1121,7 +1552,7 @@ LEFT JOIN medianes_departements m
 -- Relever le temps d'exécution dans Action Output
 SELECT *
 FROM vue_kpi_communes;
-
+ 
 
 -- Interrogation complète de la vue départementale
 -- Résultat attendu : 96 lignes et 15 colonnes
