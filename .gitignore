@@ -34,6 +34,10 @@ Thumbs.db
 # Sauvegardes automatiques MySQL Workbench
 *.mwb.bak
 
+# Fichier temporaire du processus serveur FastAPI
+api/.serveur.pid
+
+
 # Notebook temporaire de test du pipeline
 notebooks/test_pipeline.ipynb
 

@@ -11,6 +11,7 @@ L’augmentation de la consommation des données mobiles et le développement de
 - **Question centrale** : Comment identifier les territoires présentant une pression potentielle sur les infrastructures radiomobiles en France métropolitaine pour orienter la planification du déploiement des antennes ?
 - **Utilisateur** : Opérateurs Télécoms
 - **Questions d'analyse :**
+  
   1. Quels territoires présentent une pression démographique potentielle sur les infrastructures radiomobiles ?
   2. Quels territoires présentent des performances de débit DL et UL relativement faibles ?
   3. Comment le croisement des indicateurs démographiques, infrastructurels et radio permet-il d'orienter la priorisation des investigations et du déploiement des antennes ?
@@ -21,8 +22,8 @@ L’augmentation de la consommation des données mobiles et le développement de
 | --- | --- | --- | --- |
 | Densité de population (hab/km²) | Population / superficie en km² | Principal | Identifier les besoins capacitaires potentiels. |
 | Habitants par site mobile (hab/site) | Population / nombre de supports physiques opérationnels distincts | Principal | Identifier les besoins potentiels de renforcement des infrastructures. |
-| Débit DL médian (Mbps) | Médiane des débits valides DOWNLOAD | Principal | Prioriser les investigations sur les faibles débits DL. |
-| Débit UL médian (Mbps) | Médiane des débits valides UPLOAD | Principal | Prioriser les investigations sur les faibles débits UL. |
+| Débit DL médian (Mbps) | Médiane des débits valides DOWNLOAD | Principal | Identifier les territoires présentant de faibles performances de téléchargement afin de prioriser les investigations. |
+| Débit UL médian (Mbps) | Médiane des débits valides UPLOAD | Principal | Identifier les territoires présentant de faibles performances d'émission afin de prioriser les investigations. |
 | RSRP médian global (dBm) | Médiane des RSRP valides, tous protocoles confondus | Complémentaire | Orienter les investigations sur la couverture radio. |
 | RSRQ médian global (dB) | Médiane des RSRQ valides, tous protocoles confondus | Complémentaire | Orienter les investigations sur la qualité radio. |
 
@@ -41,9 +42,7 @@ L'EDA porte sur 34 746 communes et 96 départements de France métropolitaine.
 
 Les mesures QoS concernent 4,74 % des communes et 100 % des départements, justifiant une analyse principalement départementale, complétée par une exploration communale.
 
-La catégorisation permet d'identifier les territoires présentant une pression potentielle sur les infrastructures radiomobiles, sans démontrer leur saturation effective.
-
-![Synthèse de la catégorisation des KPI](docs/images/eda_synthese_categories.png)
+La catégorisation permet d'identifier les territoires présentant une pression potentielle sur les infrastructures radiomobiles, sans démontrer leur saturation effective. Les territoires disposant d'un nombre insuffisant de mesures QoS ne sont pas catégorisés pour les KPI concernés.
 
 **Documentation :**
 
@@ -61,6 +60,26 @@ La catégorisation permet d'identifier les territoires présentant une pression 
 | API Géo (geo.api.gouv.fr) | API (GeoJSON et JSON) | Contours géographiques, population, superficie des communes, rattachements départementaux et régionaux, correspondances entre anciens et actuels codes INSEE. | Script Python | annuelle |
 
 ## 5. Architecture du pipeline
+
+![Architecture du pipeline de données radiomobiles](docs/images/architecture_pipeline.png)
+
+*Architecture du pipeline, depuis la collecte des données Open Data jusqu'à leur exploitation dans Power BI via MySQL et FastAPI.*
+
+| Étape | Rôle dans ce projet | Où dans le dépôt | Statut |
+|---|---|---|---|
+| 1. Sources | Données ANFR sur les sites radiomobiles, mesures de qualité de service ARCEP et données géographiques et démographiques API Géo. | `data/raw/`, `data/reference/` | Validé |
+| 2. Collecte | Télécharger les données sources ou réutiliser les fichiers locaux et conserver une copie brute. | `scripts/collecte.py`, `scripts/pipeline.py` | Validé |
+| 3. Nettoyage et transformation | Nettoyer, typer, harmoniser les données, contrôler leur qualité et assurer leur cohérence intersources. | `scripts/`, `notebooks/`, `data/processed/` | Validé |
+| 4. Stockage | Intégrer les données préparées dans la base MySQL `reseaux_mobiles_db` et garantir leur intégrité. | `scripts/`, `sql/` | Validé |
+| 5. Agrégation et calcul des KPI | Calculer les six KPI aux niveaux communal et départemental, réaliser l'analyse exploratoire, définir les catégories et produire les vues SQL d'exploitation. | `sql/calcul_kpi.sql`, `notebooks/eda_kpi.ipynb` | Validé |
+| 6. API REST | Mettre à disposition les KPI territoriaux et la localisation des supports radiomobiles via une API sécurisée, avec cache en mémoire et compression GZip. | `api/`, `notebooks/api.ipynb` | Validé |
+| 7. Exploitation | Visualiser les KPI dans Power BI, analyser les disparités territoriales et identifier les territoires présentant une pression potentielle sur les infrastructures radiomobiles. | `dashboard/` | À réaliser |
+
+![Architecture générale simplifiée de l'API REST](docs/images/architecture_api_simplifiee.png)
+
+*Architecture simplifiée de la mise à disposition des données MySQL via FastAPI pour leur exploitation dans Power BI.*
+
+Pour plus de détails sur les choix techniques, l'architecture, la sécurité, les routes REST et les résultats des tests, consulter la [documentation technique de l'API REST](api/README_api.md).
 
 ## 6. Organisation du dépôt
 

@@ -1537,6 +1537,66 @@ FROM kpi_departements k;
 
 
 -- ----------------------------------------------------------------
+-- Contrôle préalable à la création de la vue des supports radiomobiles
+-- Vérification de l'unicité géographique des supports physiques.
+-- ----------------------------------------------------------------
+
+SELECT
+    id_support,
+    COUNT(DISTINCT code_insee, latitude, longitude) AS nb_localisations
+
+FROM anfr_site
+
+GROUP BY id_support
+
+HAVING nb_localisations <> 1
+    OR SUM(
+        code_insee IS NULL
+        OR latitude IS NULL
+        OR longitude IS NULL
+    ) > 0;
+
+
+-- ----------------------------------------------------------------
+-- 4.3. Vue descriptive des supports radiomobiles
+-- Localisation des supports physiques distincts pour la cartographie.
+-- ----------------------------------------------------------------
+
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW vue_sites_radio AS
+
+SELECT DISTINCT
+    a.id_support,
+    a.latitude,
+    a.longitude,
+    a.code_insee,
+    g.code_departement
+
+FROM anfr_site a
+
+-- Rattachement départemental via le référentiel communal
+INNER JOIN geo_communes g
+    ON a.code_insee = g.code_insee;
+    
+
+-- Affichage des droits actuellement accordés à l'utilisateur du projet
+SHOW GRANTS FOR 'reseaux_mobiles_user'@'localhost';
+
+-- ----------------------------------------------------------------
+-- Validation du volume et de l'unicité des supports radiomobiles
+-- ----------------------------------------------------------------
+
+SELECT
+    -- Nombre total de lignes de la vue
+    COUNT(*) AS nb_lignes,
+
+    -- Nombre de supports physiques distincts
+    COUNT(DISTINCT id_support) AS nb_supports_distincts
+
+FROM vue_sites_radio;
+
+
+
+-- ----------------------------------------------------------------
 -- 5. Validation des résultats
 -- Objectif : contrôler l'intégrité, la concordance des KPI et les performances des deux vues consolidées.
 -- ----------------------------------------------------------------
@@ -1569,3 +1629,6 @@ FROM vue_kpi_departements;
 SELECT *
 FROM vue_kpi_communes
 WHERE code_departement = '13';
+
+
+
