@@ -11,10 +11,10 @@ L’augmentation de la consommation des données mobiles et le développement de
 - **Question centrale** : Comment identifier les territoires présentant une pression potentielle sur les infrastructures radiomobiles en France métropolitaine pour orienter la planification du déploiement des antennes ?
 - **Utilisateur** : Opérateurs Télécoms
 - **Questions d'analyse :**
-  
-  1. Quels territoires présentent une pression démographique potentielle sur les infrastructures radiomobiles ?
-  2. Quels territoires présentent des performances de débit DL et UL relativement faibles ?
-  3. Comment le croisement des indicateurs démographiques, infrastructurels et radio permet-il d'orienter la priorisation des investigations et du déploiement des antennes ?
+
+1. Quels territoires présentent une pression démographique potentielle sur les infrastructures radiomobiles ?
+2. Quels territoires présentent des performances de débit DL et UL relativement faibles ?
+3. Comment le croisement des indicateurs démographiques, infrastructurels et radio permet-il d'orienter la priorisation des investigations et du déploiement des antennes ?
 
 ## 3. Indicateurs clés (KPI)
 
@@ -48,7 +48,7 @@ La catégorisation permet d'identifier les territoires présentant une pression 
 
 - [Notebook d'analyse exploratoire](notebooks/eda_kpi.ipynb)
 - [Exploitation SQL et règles de catégorisation](sql/exploitation_sql.md)
-- [Figures de l'analyse exploratoire](docs/images/)
+- [Figures de l'analyse exploratoire et images illustratives du projet](docs/images/)
 
 
 ## 4. Sources de données
@@ -69,11 +69,11 @@ La catégorisation permet d'identifier les territoires présentant une pression 
 |---|---|---|---|
 | 1. Sources | Données ANFR sur les sites radiomobiles, mesures de qualité de service ARCEP et données géographiques et démographiques API Géo. | `data/raw/`, `data/reference/` | Validé |
 | 2. Collecte | Télécharger les données sources ou réutiliser les fichiers locaux et conserver une copie brute. | `scripts/collecte.py`, `scripts/pipeline.py` | Validé |
-| 3. Nettoyage et transformation | Nettoyer, typer, harmoniser les données, contrôler leur qualité et assurer leur cohérence intersources. | `scripts/`, `notebooks/`, `data/processed/` | Validé |
+| 3. Nettoyage et transformation | Nettoyer, typer, harmoniser les données, contrôler leur qualité et assurer leur cohérence intersources. | `scripts/`, `notebooks/`, `data/interim/`, `data/processed/` | Validé |
 | 4. Stockage | Intégrer les données préparées dans la base MySQL `reseaux_mobiles_db` et garantir leur intégrité. | `scripts/`, `sql/` | Validé |
 | 5. Agrégation et calcul des KPI | Calculer les six KPI aux niveaux communal et départemental, réaliser l'analyse exploratoire, définir les catégories et produire les vues SQL d'exploitation. | `sql/calcul_kpi.sql`, `notebooks/eda_kpi.ipynb` | Validé |
-| 6. API REST | Mettre à disposition les KPI territoriaux et la localisation des supports radiomobiles via une API sécurisée, avec cache en mémoire et compression GZip. | `api/`, `notebooks/api.ipynb` | Validé |
-| 7. Exploitation | Visualiser les six KPI dans Power BI, explorer les territoires aux niveaux départemental et communal par Drillthrough, analyser les disparités territoriales et formuler des recommandations métier. | `dashboard/`, `sql/analyse_metier.sql`, `docs/analyse_metier.md` | Validé |
+| 6. API REST | Mettre à disposition les KPI territoriaux, la localisation des supports radiomobiles et les contours communaux colorés via une API REST avec deux caches en mémoire, authentification des routes métier et compression GZip. | `api/`, `notebooks/api.ipynb` | Validé |
+| 7. Exploitation | Visualiser les six KPI dans Power BI, explorer les territoires aux niveaux départemental et communal par Drillthrough, analyser les disparités territoriales et formuler des recommandations métier. | `dashboard/`, `sql/analyse_metier.sql`, `dashboard/analyse_metier.md` | Validé |
 
 ![Architecture générale simplifiée de l'API REST](docs/images/architecture_api_simplifiee.png)
 
@@ -142,7 +142,7 @@ Exécuter `sql/calcul_kpi.sql` dans MySQL Workbench afin de créer les vues SQL 
 
 ### 8.4. Démarrage de FastAPI
 
-Ouvrir `notebooks/api.ipynb` et exécuter les cellules nécessaires au démarrage du serveur.
+Ouvrir `notebooks/api.ipynb`, exécuter les cellules de configuration des chemins et de la clé API de la section 1, puis la cellule de démarrage du serveur de la section 5 (`demarrer()`).
 
 - API locale : http://127.0.0.1:8000
 - Documentation Swagger : http://127.0.0.1:8000/docs
@@ -152,11 +152,14 @@ Consulter la [documentation technique de l'API](api/README_api.md).
 
 ### 8.5. Exploitation dans Power BI
 
-- Ouvrir le fichier PBIX fourni.
-- Pour actualiser les données, renseigner la clé API dans les trois requêtes Power Query : `departements`, `communes` et `sites`.
+- Ouvrir le fichier `dashboard/data_reseaux_mobiles_depot.pbix`.
+- Les données tabulaires déjà importées sont consultables sans actualisation.
+- Pour actualiser les données, renseigner une clé API valide dans les trois requêtes Power Query : `departements`, `communes` et `sites`.
 - Maintenir FastAPI actif pour permettre le chargement dynamique des contours communaux dans Azure Maps.
 
 Le rapport est destiné à une utilisation locale dans Power BI Desktop.
+
+Consulter la [documentation du tableau de bord Power BI](dashboard/README_powerbi.md).
 
 
 ### 8.6. Documentation complémentaire
