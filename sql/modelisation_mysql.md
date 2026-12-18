@@ -161,7 +161,7 @@ L'unicité et la non-nullité des clés seront vérifiées avant chaque injectio
 
 Aucune donnée personnelle directe n'a été identifiée dans les attributs retenus. Les données exploitées concernent principalement les infrastructures radiomobiles, les campagnes techniques de mesure de qualité de service et les caractéristiques territoriales.
 
-Le faible risque potentiel d'identification indirecte lié aux coordonnées et horodatages des mesures ARCEP, ainsi que les mesures de protection retenues, sont documentés dans la [fiche RGPD](fiche_rgpd.md).
+Le faible risque potentiel d'identification indirecte lié aux coordonnées et horodatages des mesures ARCEP, ainsi que les mesures de protection retenues, sont documentés dans la [fiche RGPD](../docs/fiche_rgpd.md).
 
 
 ## 2. Modélisation des données
@@ -192,7 +192,7 @@ Pour le calcul des KPI, les données ANFR et ARCEP seront agrégées séparémen
 
 Le MCD représente les trois entités, leurs attributs, leurs identifiants, leurs associations et leurs cardinalités.
 
-![Modèle conceptuel de données](images/mcd.svg)
+![Modèle conceptuel de données](../docs/images/mcd.svg)
 
 Les attributs soulignés représentent les identifiants simples ou les composantes des identifiants composites.
 
@@ -202,9 +202,12 @@ Les clés étrangères seront matérialisées dans le MPD conformément aux card
 
 Le modèle physique de données traduit le MCD en une structure relationnelle adaptée à MySQL. Il précise les tables, les types SQL, les clés primaires, les clés étrangères, les contraintes d'intégrité et les index.
 
-![Modèle physique de données](images/mpd.svg)
+![Modèle physique de données](../docs/images/mpd.svg)
 
-#### Choix techniques
+Le fichier `sql/modele_mysql.mwb` contient le modèle de données et peut être ouvert dans MySQL Workbench.
+
+
+## Choix techniques
 
 ##### Configuration du SGBD
 
@@ -296,7 +299,7 @@ La base `reseaux_mobiles_db` a été créée dans MySQL Workbench avec le compte
 
 L'encodage et la collation hérités du serveur ont été vérifiés et sont conformes à la configuration définie dans le MPD.
 
-### 3.2. Création du compte dédié
+### 3.2. Création des comptes dédiés
 
 Le compte `reseaux_mobiles_user@localhost` a été créé depuis MySQL Workbench avec le compte administrateur root, à partir du même script d'administration.
 
@@ -317,6 +320,10 @@ Les droits attribués ont été vérifiés avec la commande SHOW GRANTS.
 
 Le mot de passe est généré automatiquement par MySQL et ne figure ni dans les scripts SQL ni dans la documentation.
 
+Un second compte, `reseaux_mobiles_api@localhost`, est dédié à FastAPI. Ses privilèges sont limités à la lecture (`SELECT`) des trois vues SQL d'exploitation et de leurs tables sources, conformément au principe du moindre privilège.
+
+La séparation des comptes ETL et API est détaillée dans la [documentation FastAPI](../api/README_api.md).
+
 **Statut : création de la base et du compte dédié validée.**
 
 ### 3.3. Création automatisée des tables
@@ -327,7 +334,7 @@ La connexion repose sur le module `scripts/connexion_mysql.py`.
 
 La création et la validation structurelle des tables sont intégrées à `pipeline.py`.
 
-Les résultats des contrôles sont documentés dans [validation_pipeline.md](validation_pipeline.md).
+Les résultats des contrôles sont documentés dans [validation_pipeline.md](../docs/validation_pipeline.md).
 
 ### 3.4. Diagramme EER
 
@@ -335,7 +342,7 @@ Le diagramme EER a été généré par Reverse Engineering dans MySQL Workbench 
 
 Il représente la structure relationnelle effectivement implémentée dans MySQL.
 
-![Diagramme EER](images/eer.svg)
+![Diagramme EER](../docs/images/eer.svg)
 
 ### 3.5. Intégration automatisée des données
 
@@ -347,12 +354,16 @@ L'actualisation repose sur le remplacement intégral du contenu des tables, sans
 
 La suppression des anciennes données, l'injection et les contrôles post-injection sont regroupés dans une transaction unique garantissant la validation ou l'annulation de l'ensemble des modifications.
 
-Les résultats de validation sont présentés dans [validation_pipeline.md](validation_pipeline.md).
+Les résultats de validation sont présentés dans [validation_pipeline.md](../docs/validation_pipeline.md).
 
 
-## Vues SQL d'exploitation
+## 4. Vues SQL d'exploitation
 
-Deux vues SQL non matérialisées, `vue_kpi_communes` et `vue_kpi_departements`, ont été créées et enrichies à l'issue de l'analyse exploratoire afin de centraliser les KPI territoriaux, leurs catégories et les indicateurs de contextualisation radio.
+Trois vues SQL non matérialisées sont mises à disposition :
+
+- `vue_kpi_communes` : KPI communaux et indicateurs associés.
+- `vue_kpi_departements` : KPI départementaux et indicateurs associés.
+- `vue_sites_radio` : localisation des supports physiques radiomobiles distincts.
 
 Ces vues exploitent les tables existantes sans modifier le modèle physique de données ni les contraintes d'intégrité.
 

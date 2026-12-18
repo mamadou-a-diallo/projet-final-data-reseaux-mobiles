@@ -37,11 +37,11 @@ Thumbs.db
 # Fichier temporaire du processus serveur FastAPI
 api/.serveur.pid
 
+# Rapports Power BI locaux susceptibles de contenir une clé API
+dashboard/*.pbix
 
-# Notebook temporaire de test du pipeline
-notebooks/test_pipeline.ipynb
-
-
+# Rapport Power BI final destiné au jury
+!dashboard/data_reseaux_mobiles_depot.pbix
 
 
 

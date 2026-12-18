@@ -1,0 +1,40 @@
+granularite;code_departement;nom_departement;code_insee;nom_commune;profil;categorie_densite_population;categorie_habitants_par_site;categorie_debit_dl_median;categorie_debit_ul_median;categorie_rsrp_median;categorie_rsrq_median;nb_supports;nb_mesures_dl;nb_mesures_ul;nb_mesures_rsrp;nb_mesures_rsrq;nb_territoires_profil
+Commune;11;Aude;11262;Narbonne;Autres situations / signaux mixtes;Élevé;Modéré;Élevé;Modéré;Modéré;Faible;61;80;40;799;799;47
+Commune;74;Haute-Savoie;74056;Chamonix-Mont-Blanc;Autres situations / signaux mixtes;Faible;Faible;Modéré;Modéré;Modéré;Faible;28;48;24;480;480;69
+Commune;1;Ain;1138;Culoz-Béon;Autres situations / signaux mixtes;Modéré;Modéré;Élevé;Élevé;Élevé;Faible;4;16;8;160;160;31
+Commune;75;Paris;75056;Paris;Autres situations / signaux mixtes;Très élevé;Modéré;Élevé;Modéré;Élevé;Faible;2438;925;464;9198;9198;156
+Commune;44;Loire-Atlantique;44129;Pontchâteau;Couverture potentiellement insuffisante;Élevé;Élevé;Modéré;Faible;Faible;Modéré;8;80;40;792;792;142
+Commune;5;Hautes-Alpes;5124;La Rochette;Couverture potentiellement insuffisante;Faible;Faible;Faible;Faible;Très faible;Modéré;2;32;16;320;320;140
+Commune;50;Manche;50099;Carentan-les-Marais;Couverture potentiellement insuffisante;Modéré;Modéré;Faible;Faible;Faible;Modéré;12;48;24;480;480;151
+Commune;77;Seine-et-Marne;77118;Claye-Souilly;Couverture potentiellement insuffisante;Très élevé;Très élevé;Faible;Faible;Faible;Faible;6;80;40;794;794;136
+Commune;1;Ain;1369;Saint-Just;Non concluant;Élevé;Données indisponibles;Faible;Faible;Faible;Faible;0;16;8;160;160;3641
+Commune;2;Aisne;2787;Verneuil-sur-Serre;Non concluant;Faible;Données indisponibles;Très faible;Très faible;Très faible;Très faible;0;16;8;157;157;19516
+Commune;2;Aisne;2212;Condren;Non concluant;Modéré;Données indisponibles;Modéré;Modéré;Modéré;Élevé;0;16;8;160;160;8925
+Commune;13;Bouches-du-Rhône;13026;Châteauneuf-les-Martigues;Non concluant;Très élevé;Modéré;Effectif insuffisant;Élevé;Élevé;Élevé;22;15;8;159;159;1187
+Commune;2;Aisne;2371;Harly;Pression capacitaire potentielle;Élevé;Très élevé;Faible;Faible;Modéré;Modéré;1;16;8;160;160;13
+Commune;22;Côtes-d'Armor;22013;Bourbriac;Pression capacitaire potentielle;Faible;Élevé;Faible;Faible;Élevé;Élevé;2;16;8;160;160;4
+Commune;2;Aisne;2103;Boué;Pression capacitaire potentielle;Modéré;Élevé;Faible;Modéré;Élevé;Modéré;1;16;8;160;160;11
+Commune;68;Haut-Rhin;68297;Saint-Louis;Pression capacitaire potentielle;Très élevé;Très élevé;Faible;Faible;Modéré;Modéré;12;96;48;958;958;20
+Commune;83;Var;83023;Brignoles;Qualité radio dégradée;Élevé;Élevé;Faible;Faible;Modéré;Faible;14;48;24;480;480;7
+Commune;8;Ardennes;8113;Chaumont-Porcien;Qualité radio dégradée;Faible;Faible;Très faible;Faible;Modéré;Très faible;1;16;8;160;160;21
+Commune;83;Var;83068;Grimaud;Qualité radio dégradée;Modéré;Faible;Faible;Faible;Modéré;Faible;16;32;16;320;320;9
+Commune;66;Pyrénées-Orientales;66136;Perpignan;Qualité radio dégradée;Très élevé;Très élevé;Modéré;Faible;Modéré;Faible;81;48;24;480;480;23
+Commune;5;Hautes-Alpes;5061;Gap;Situation satisfaisante;Élevé;Très élevé;Élevé;Modéré;Modéré;Modéré;20;96;48;960;960;118
+Commune;1;Ain;1185;Plateau d'Hauteville;Situation satisfaisante;Faible;Modéré;Élevé;Modéré;Modéré;Modéré;9;16;8;160;160;40
+Commune;49;Maine-et-Loire;49244;Mauges-sur-Loire;Situation satisfaisante;Modéré;Élevé;Élevé;Modéré;Modéré;Modéré;14;112;56;1120;1120;70
+Commune;13;Bouches-du-Rhône;13055;Marseille;Situation satisfaisante;Très élevé;Élevé;Modéré;Modéré;Élevé;Modéré;818;575;288;5718;5719;269
+Département;44;Loire-Atlantique;NULL;NULL;Autres situations / signaux mixtes;Élevé;Élevé;Modéré;Modéré;Modéré;Faible;1123;832;416;8138;8138;2
+Département;12;Aveyron;NULL;NULL;Autres situations / signaux mixtes;Faible;Modéré;Très faible;Faible;Modéré;Modéré;472;207;104;1929;1929;5
+Département;2;Aisne;NULL;NULL;Autres situations / signaux mixtes;Modéré;Modéré;Faible;Faible;Modéré;Modéré;558;479;240;4769;4772;10
+Département;75;Paris;NULL;NULL;Autres situations / signaux mixtes;Très élevé;Modéré;Élevé;Modéré;Élevé;Faible;2438;925;464;9198;9198;4
+Département;77;Seine-et-Marne;NULL;NULL;Couverture potentiellement insuffisante;Élevé;Élevé;Modéré;Faible;Faible;Faible;1200;927;464;9071;9079;2
+Département;40;Landes;NULL;NULL;Couverture potentiellement insuffisante;Faible;Modéré;Faible;Faible;Faible;Modéré;568;256;128;2216;2216;15
+Département;56;Morbihan;NULL;NULL;Couverture potentiellement insuffisante;Modéré;Élevé;Modéré;Faible;Faible;Faible;685;479;240;4704;4704;17
+Département;78;Yvelines;NULL;NULL;Couverture potentiellement insuffisante;Très élevé;Élevé;Modéré;Faible;Faible;Faible;1075;719;360;7056;7068;3
+Département;2A;Corse-du-Sud;NULL;NULL;Non concluant;Faible;Modéré;Effectif insuffisant;Effectif insuffisant;Effectif insuffisant;Effectif insuffisant;291;32;16;315;315;1
+Département;68;Haut-Rhin;NULL;NULL;Pression capacitaire potentielle;Élevé;Élevé;Modéré;Faible;Modéré;Modéré;568;527;264;5150;5152;1
+Département;37;Indre-et-Loire;NULL;NULL;Qualité radio dégradée;Modéré;Modéré;Modéré;Faible;Modéré;Faible;629;256;128;2516;2516;2
+Département;13;Bouches-du-Rhône;NULL;NULL;Situation satisfaisante;Élevé;Modéré;Élevé;Modéré;Modéré;Modéré;2179;1326;664;13135;13155;15
+Département;3;Allier;NULL;NULL;Situation satisfaisante;Faible;Modéré;Modéré;Modéré;Modéré;Modéré;485;208;104;1988;1998;3
+Département;60;Oise;NULL;NULL;Situation satisfaisante;Modéré;Élevé;Modéré;Modéré;Modéré;Modéré;659;480;240;4589;4612;15
+Département;69;Rhône;NULL;NULL;Situation satisfaisante;Très élevé;Élevé;Élevé;Modéré;Modéré;Modéré;1881;1214;608;12115;12121;1

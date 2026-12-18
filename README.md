@@ -47,7 +47,7 @@ La catégorisation permet d'identifier les territoires présentant une pression 
 **Documentation :**
 
 - [Notebook d'analyse exploratoire](notebooks/eda_kpi.ipynb)
-- [Exploitation SQL et règles de catégorisation](docs/exploitation_sql.md)
+- [Exploitation SQL et règles de catégorisation](sql/exploitation_sql.md)
 - [Figures de l'analyse exploratoire](docs/images/)
 
 
@@ -73,7 +73,7 @@ La catégorisation permet d'identifier les territoires présentant une pression 
 | 4. Stockage | Intégrer les données préparées dans la base MySQL `reseaux_mobiles_db` et garantir leur intégrité. | `scripts/`, `sql/` | Validé |
 | 5. Agrégation et calcul des KPI | Calculer les six KPI aux niveaux communal et départemental, réaliser l'analyse exploratoire, définir les catégories et produire les vues SQL d'exploitation. | `sql/calcul_kpi.sql`, `notebooks/eda_kpi.ipynb` | Validé |
 | 6. API REST | Mettre à disposition les KPI territoriaux et la localisation des supports radiomobiles via une API sécurisée, avec cache en mémoire et compression GZip. | `api/`, `notebooks/api.ipynb` | Validé |
-| 7. Exploitation | Visualiser les KPI dans Power BI, analyser les disparités territoriales et identifier les territoires présentant une pression potentielle sur les infrastructures radiomobiles. | `dashboard/` | À réaliser |
+| 7. Exploitation | Visualiser les six KPI dans Power BI, explorer les territoires aux niveaux départemental et communal par Drillthrough, analyser les disparités territoriales et formuler des recommandations métier. | `dashboard/`, `sql/analyse_metier.sql`, `docs/analyse_metier.md` | Validé |
 
 ![Architecture générale simplifiée de l'API REST](docs/images/architecture_api_simplifiee.png)
 
@@ -89,17 +89,86 @@ Pour plus de détails sur les choix techniques, l'architecture, la sécurité, l
 - `data/reference/` : le référentiel auxiliaire des correspondances entre anciens et actuels codes INSEE.
 - `notebooks/` : les notebooks Jupyter de collecte, de préparation, d'exploration et d'analyse des données.
 - `scripts/` : les scripts Python de collecte, de préparation, d'harmonisation, d'injection MySQL et d'orchestration du pipeline ETL.
-- `sql/` : les scripts SQL de création de la base MySQL, des tables et les requêtes d'analyse.
-- `api/` : l'API REST développée avec FastAPI pour exposer les données et les indicateurs.
-- `dashboard/` : le rapport Power BI et ses captures d'écran.
-- `docs/` : la fiche projet, la documentation technique et les résultats des tests de validation.
-- `logs/` : les journaux d'exécution du pipeline ETL, générés automatiquement.
+- `sql/` : les scripts SQL de création, d'administration et d'analyse de la base MySQL, le modèle MySQL Workbench et la documentation associée.
+- `api/` : les modules de l'API REST FastAPI et sa documentation technique.
+- `dashboard/` : le rapport Power BI destiné au dépôt, les fichiers cartographiques et la documentation relative à Power BI et à l'analyse métier.
+- `docs/` : la fiche projet, la fiche RGPD, le glossaire, le journal d'utilisation de l'IA, les illustrations et les résultats des tests de validation.
+- `logs/` : les journaux d'exécution du pipeline ETL et API générés automatiquement.
 
 **Note :** les fichiers de données des dossiers `data/raw/`, `data/interim/`, `data/processed/` ainsi que les journaux d'exécution ne sont pas versionnés sur GitHub.
 
 ## 7. Technologies
 
-## 8. Lancer le projet
+Python (pandas, NumPy, GeoPandas, Shapely, requests, PyArrow, Matplotlib, Seaborn) · Jupyter Notebook · MySQL / SQLAlchemy / PyMySQL · FastAPI / Uvicorn · Power BI (Power Query, DAX, Azure Maps) · Git / GitHub · IA générative (ChatGPT) utilisée comme copilote.
+
+
+## 8. Procédure de lancement du projet (ETL → MySQL → FastAPI → Power BI)
+
+### 8.1. Configuration initiale
+
+Prérequis : 
+
+- Python 3.14.6 (environnement de validation : Anaconda, Windows 64 bits).
+- Jupyter Notebook pour l'exécution des notebooks.
+- MySQL Server, MySQL Workbench, Power BI Desktop.
+
+Depuis la racine du projet, installer les dépendances :
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+- Créer le fichier `.env` à partir de `.env.example` et renseigner les identifiants MySQL et la clé API.
+- Configurer la base et les comptes MySQL en suivant la [documentation de modélisation MySQL](sql/modelisation_mysql.md), notamment le script `sql/administration_mysql.sql`.
+
+### 8.2. Exécution du pipeline ETL
+
+Si les données sources sont déjà disponibles localement :
+
+```bash
+python scripts/pipeline.py --local
+```
+sinon : 
+
+```bash
+python scripts/pipeline.py
+```
+Dans les deux modes d'exécution, le pipeline orchestre la collecte, la préparation, l'harmonisation, les contrôles qualité et l'injection dans MySQL.
+
+### 8.3. Calcul des KPI
+
+Exécuter `sql/calcul_kpi.sql` dans MySQL Workbench afin de créer les vues SQL d'exploitation.
+
+
+### 8.4. Démarrage de FastAPI
+
+Ouvrir `notebooks/api.ipynb` et exécuter les cellules nécessaires au démarrage du serveur.
+
+- API locale : http://127.0.0.1:8000
+- Documentation Swagger : http://127.0.0.1:8000/docs
+
+Consulter la [documentation technique de l'API](api/README_api.md).
+
+
+### 8.5. Exploitation dans Power BI
+
+- Ouvrir le fichier PBIX fourni.
+- Pour actualiser les données, renseigner la clé API dans les trois requêtes Power Query : `departements`, `communes` et `sites`.
+- Maintenir FastAPI actif pour permettre le chargement dynamique des contours communaux dans Azure Maps.
+
+Le rapport est destiné à une utilisation locale dans Power BI Desktop.
+
+
+### 8.6. Documentation complémentaire
+
+- [Modélisation et configuration MySQL](sql/modelisation_mysql.md)
+- [Exploitation SQL et catégorisation des KPI](sql/exploitation_sql.md)
+- [Documentation technique de l'API REST](api/README_api.md)
+- [Documentation Power BI](dashboard/README_powerbi.md)
+- [Analyse métier, conclusions et recommandations](dashboard/analyse_metier.md)
+- [RGPD et protection des données](docs/fiche_rgpd.md)
+- [Glossaire technique](docs/glossaire.md)
+
 
 ## 9. Avancement
 
@@ -111,23 +180,43 @@ Pour plus de détails sur les choix techniques, l'architecture, la sécurité, l
 - [x] Modélisation et création de la base MySQL
 - [x] Injection automatisée des données et validation du pipeline ETL complet
 - [x] Analyse exploratoire des données (EDA), requêtes SQL et calcul des KPI
-- [ ] Développement de l'API REST avec FastAPI
-- [ ] Création du tableau de bord Power BI
-- [ ] Tests finaux et documentation du projet
+- [x] Développement de l'API REST avec FastAPI
+- [x] Création du tableau de bord Power BI
+- [x] Tests finaux et documentation du projet
 - [ ] Préparation de la soutenance
 
-## 10. Limites et points de vigilance
+La recette finale du 18/12/2026 valide l'exploitation MySQL, FastAPI et Power BI. La validation antérieure du pipeline ETL est conservée, sans nouvelle injection MySQL.
+
+## 10. Limites et perspectives d'amélioration
+
+### 10.1. Limites et points de vigilance
 
 - Les KPI caractérisent une pression potentielle sur les infrastructures radiomobiles et non une saturation effective du réseau.
-- Les données publiques ne renseignent pas directement le trafic mobile local, la charge des cellules ni leur capacité réelle.
+- Les données publiques exploitées ne renseignent pas directement le trafic mobile local, la charge des cellules ni leur capacité réelle.
 - L'échantillonnage QoS présente une couverture communale limitée et des effectifs variables selon les territoires.
-- Les mesures QoS ne permettent pas de distinguer de manière fiable les technologies 4G et 5G.
+- Les mesures QoS exploitées ne permettent pas de distinguer de manière fiable les technologies 4G et 5G.
+- Les KPI sont calculés tous opérateurs confondus.
 - Les sources présentent des temporalités différentes.
 - Les corrélations observées ne démontrent pas de relations causales.
 - Les catégories et les seuils minimaux d'effectif constituent des règles d'analyse propres au projet.
+- L'API est exécutée localement et le rapport Power BI n'est pas publié en ligne.
+
+### 10.2. Perspectives d'amélioration
+
+- Automatiser la récupération de la dernière archive hebdomadaire ANFR via l'API data.gouv.fr, tout en conservant la possibilité d'exploiter une version figée pour garantir la reproductibilité.
+- Automatiser l'actualisation des données, du pipeline ETL jusqu'au tableau de bord Power BI.
+- Enrichir l'analyse avec des données de trafic, de capacité et de charge des cellules, sous réserve de leur disponibilité.
+- Approfondir l'analyse par opérateur et par technologie lorsque les données le permettent.
+- Introduire une dimension temporelle pour suivre l'évolution des KPI territoriaux.
+- Optimiser les performances cartographiques et approfondir les tests de charge de l'API.
+- Envisager un déploiement distant sécurisé de l'API et du tableau de bord.
 
 
 ## 11. Utilisation de l'IA
 
+L'IA générative ChatGPT a été utilisée comme copilote pour accompagner la réflexion méthodologique, le développement, les tests et la documentation du projet.
+
+L'utilisation de l'IA générative, les propositions retenues et les arbitrages effectués sont documentés dans le [journal d'utilisation de l'IA](docs/journal_ia.md).
+
 ---
-Mamadou Diallo· Formation Data Analyst & IA · DataSuits
+## Mamadou Diallo · Formation Data Analyst & IA · DataSuits

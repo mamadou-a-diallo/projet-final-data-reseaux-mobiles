@@ -6,6 +6,7 @@ numpy==2.4.6
 
 # Traitements géographiques
 geopandas==1.2.0
+shapely==2.2.0
 
 # Lecture et écriture des fichiers Parquet
 pyarrow==23.0.1

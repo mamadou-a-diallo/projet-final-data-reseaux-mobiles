@@ -195,7 +195,7 @@
 ### 8.1. Vérification des domaines de validité des contraintes CHECK
 
 - Date : 09/12/2026.
-- Support de test : `notebooks/test_pipeline.ipynb`.
+- Support de test : notebook temporaire `test_pipeline.ipynb`, utilisé lors de la validation puis archivé hors du dépôt.
 - Données utilisées : les trois fichiers CSV validés de `data/processed`.
 - Objectif : vérifier la compatibilité des données préparées avec les contraintes CHECK proposées dans le script `sql/creation_tables.sql`.
 

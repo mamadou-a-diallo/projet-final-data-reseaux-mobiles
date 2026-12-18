@@ -2,7 +2,7 @@
 
 ## 1. Présentation
 
-L'API REST met à disposition les KPI territoriaux et les données de localisation des supports radiomobiles issus de la base MySQL afin d'alimenter le tableau de bord Power BI.
+L'API REST met à disposition les KPI territoriaux, la localisation des supports radiomobiles issus de MySQL et les contours communaux colorés dynamiquement selon le KPI sélectionné, afin d'alimenter le tableau de bord Power BI.
 
 ![Synthèse de la documentation technique de l'API REST](../docs/images/synthese_api_rest.png)
 
@@ -16,12 +16,15 @@ L'API REST met à disposition les KPI territoriaux et les données de localisati
 | Uvicorn | Exécuter un serveur ASGI compatible avec FastAPI. |
 | SQLAlchemy et PyMySQL | Réutiliser le module de connexion MySQL développé pour le pipeline ETL. |
 | Vues SQL | Centraliser les calculs des KPI et garantir leur cohérence entre les différentes étapes du projet. |
-| Cache en mémoire | Éviter les interrogations répétées de MySQL et réduire les temps de consultation. |
+| Cache tabulaire en mémoire | Éviter les interrogations répétées de MySQL. |
+| Cache géographique en mémoire | Indexer les géométries communales par département et éviter la relecture du GeoParquet à chaque requête. | 
+| GeoParquet / GeoJSON | Stocker les géométries au format GeoParquet et transmettre les contours communaux colorés au format GeoJSON. |
+| CORS | Autoriser le chargement des contours communaux par Azure Maps depuis FastAPI. |
 | Format JSON | Faciliter l'échange et l'intégration des données dans Power BI. |
 | Compression GZip | Réduire les volumes de données transférés. |
-| Authentification par clé API | Restreindre l'accès aux données aux clients autorisés. |
+| Authentification par clé API | Restreindre l'accès aux routes de consultation des données tabulaires. |
 | Compte MySQL en lecture seule | Appliquer le principe du moindre privilège et protéger l'intégrité de la base de données. |
-| Power BI en mode Import | Exploiter les données sans sollicitation permanente de l'API. |
+| Power BI en mode Import | Exploiter les données tabulaires sans sollicitation permanente de l'API, hors actualisation et chargement dynamique des contours communaux. |
 
 ## 3. Architecture de l'API
 
@@ -32,15 +35,16 @@ L'API REST met à disposition les KPI territoriaux et les données de localisati
 | `scripts/connexion_mysql.py` | Gestion centralisée des connexions MySQL selon les profils ETL et API. |
 | `api/base.py` | Connexion MySQL en lecture seule et exécution des requêtes SQL. |
 | `api/cache.py` | Chargement des vues SQL en mémoire et filtrage des données. |
-| `api/main.py` | Gestion du cycle de vie de l'API, authentification, définition des routes, validation des paramètres et compression GZip. |
+| `api/main.py` | Gestion du cycle de vie de l'API, initialisation des deux caches, authentification, définition des routes REST, validation des paramètres, gestion des CORS et compression GZip. |
 | `api/serveur.py` | Démarrage, arrêt et journalisation du serveur Uvicorn. |
 | `notebooks/api.ipynb` | Initialisation, orchestration et validation de l'API. |
+| `api/cartographie.py` | Chargement et indexation des géométries communales, génération dynamique des GeoJSON selon le département et le KPI sélectionnés. |
 
 ### 3.2. Flux de données et authentification
 
 ![Architecture et authentification de l'API REST](../docs/images/architecture_authentification_api.png)
 
-*Figure 1 — Architecture de l'API REST, chargement initial des données et authentification des requêtes HTTP.*
+*Figure 1 — Architecture de l'API REST, initialisation des deux caches, authentification des consultations tabulaires et génération dynamique des GeoJSON communaux.*
 
 L'API exploite trois vues SQL :
 
@@ -50,9 +54,14 @@ L'API exploite trois vues SQL :
 | `vue_kpi_communes` | KPI communaux | 34 746 × 35 |
 | `vue_sites_radio` | Localisation des supports physiques distincts | 65 754 × 5 |
 
-Les trois vues SQL sont chargées en mémoire au démarrage de l'API via le mécanisme `lifespan` de FastAPI.
+Le mécanisme `lifespan` de FastAPI initialise deux caches au démarrage :
 
-Les consultations suivantes exploitent exclusivement le cache, sans recalcul des KPI ni interrogation supplémentaire de MySQL.
+- Cache tabulaire : chargement des trois vues SQL, soit 100 596 lignes.
+- Cache géographique : chargement et indexation des géométries communales depuis `data/processed/geo_contours_clean.parquet`.
+
+Les consultations suivantes exploitent ces caches sans interrogation supplémentaire de MySQL. Les contours communaux sont enrichis dynamiquement avec les catégories et les couleurs des KPI, sans modification des géométries sources.
+
+Power BI importe les données tabulaires via les routes JSON protégées. Azure Maps charge directement le GeoJSON départemental statique et récupère les GeoJSON communaux dynamiques via FastAPI.
 
 ## 4. Sécurité
 
@@ -74,7 +83,9 @@ La séparation des comptes permet de protéger la base de données tout en conse
 
 ### 4.2. Authentification
 
-Chaque requête vers une route métier doit transmettre une clé API valide dans l'en-tête HTTP `X-API-Key`.
+Les routes de consultation des données tabulaires nécessitent une clé API valide dans l'en-tête HTTP `X-API-Key`.
+
+La route cartographique communale est accessible sans clé API dans l'environnement local afin de permettre son chargement par URL dans la couche de référence Azure Maps.
 
 Toute clé absente ou incorrecte entraîne un refus d'accès avec un statut HTTP 401.
 
@@ -103,6 +114,7 @@ Elle n'expose aucune donnée nominative d'abonné ni aucune mesure individuelle 
 | GET | `/communes` | Filtres territoriaux et KPI | Liste des KPI communaux. |
 | GET | `/communes/{code}` | Code INSEE | KPI de la commune demandée. |
 | GET | `/sites` | Code département et/ou code INSEE | Liste des supports radiomobiles et leurs coordonnées. |
+| GET | `/cartographie/communes/{code_departement}/{kpi}.geojson` | Code département et KPI | GeoJSON des contours communaux colorés dynamiquement. |
 
 ### 5.1. Filtres disponibles
 
@@ -129,8 +141,9 @@ Les paramètres ci-dessus permettent de filtrer les résultats retournés par l'
 | `/communes?code_departement=13` | KPI des communes des Bouches-du-Rhône. |
 | `/communes/13055` | KPI de Marseille. |
 | `/sites?code_insee=13055` | Localisation des supports radiomobiles de Marseille. |
+| `/cartographie/communes/62/densite_population.geojson` | Contours communaux du Pas-de-Calais colorés selon la densité de population. |
 
-Ces requêtes nécessitent une clé API valide.
+Les quatre premières requêtes nécessitent une clé API valide. La dernière requête cartographique est accessible sans clé API, uniquement depuis un client local. Toutes les requêtes nécessitent que le serveur FastAPI soit actif.
 
 ## 6. Gestion des erreurs HTTP
 
@@ -141,6 +154,7 @@ Ces requêtes nécessitent une clé API valide.
 | 404 | Territoire demandé inexistant. |
 | 422 | Format ou valeur d'un paramètre invalide. |
 | 503 | Cache indisponible lors du contrôle de disponibilité. |
+| 403 | Accès à la route cartographique depuis un client non local. |
 
 Une consultation filtrée ne retournant aucun résultat renvoie une liste vide avec un statut HTTP 200.
 
@@ -148,13 +162,14 @@ Une consultation filtrée ne retournant aucun résultat renvoie une liste vide a
 
 ### 7.1. Démarrage
 
-Depuis le notebook [`api.ipynb`](../notebooks/api.ipynb), après exécution des cellules préalables, exécuter la cellule 1.5.1 :
+Après configuration du fichier `.env`, alimentation de la base MySQL et mise à disposition du fichier GeoParquet communal, depuis le notebook [`api.ipynb`](../notebooks/api.ipynb) :
 
-```python
-from serveur import demarrer, arreter
+1. Exécuter les cellules de configuration des chemins et de la clé API de la section 1.
+2. Exécuter la cellule de démarrage du serveur de la section 5 (`demarrer()`).
 
-demarrer()
-```
+Pour reproduire l'ensemble des tests de validation, exécuter les cellules des sections 1, 2, 3, 5 et 6 dans cet ordre. La section 4 est uniquement documentaire.
+
+La cellule d'installation `%pip install` est facultative si les dépendances sont déjà installées.
 
 - Adresse de l'API : http://127.0.0.1:8000
 - Documentation interactive Swagger : http://127.0.0.1:8000/docs
@@ -162,13 +177,13 @@ demarrer()
 - Délai maximal de démarrage : 240 secondes.
 - Journalisation du serveur : `logs/api.log`.
 
-La documentation Swagger permet de consulter les routes, leurs paramètres et de tester les requêtes après authentification via le bouton `Authorize`.
+La documentation Swagger permet de consulter les routes, leurs paramètres et de tester les requêtes. Les routes protégées nécessitent une authentification via le bouton `Authorize`.
 
 Ces adresses sont accessibles localement lorsque le serveur FastAPI est démarré.
 
 ### 7.2. Arrêt
 
-Exécuter la cellule 1.6.5 du notebook :
+Exécuter la dernière cellule de code du notebook `api.ipynb` (`arreter()`).
 
 ```python
 arreter()
@@ -180,11 +195,11 @@ Cette fonction arrête le serveur et vérifie la libération du port 8000.
 
 ![Processus d'actualisation des données](../docs/images/actualisation_donnees_api.png)
 
-*Figure 3 — Processus d'actualisation des données depuis le pipeline ETL jusqu'au tableau de bord Power BI.*
+*Figure 3 — Processus manuel d'actualisation des données, de rechargement des caches FastAPI et de mise à jour du tableau de bord Power BI.*
 
 Après une mise à jour réussie des données MySQL par le pipeline ETL :
 
-1. Réexécuter la cellule 1.5.1 (`demarrer()`) du notebook `api.ipynb` pour redémarrer l'API et recharger les trois vues SQL en mémoire.
+1. Réexécuter la première cellule de code de la section 5 du notebook `api.ipynb` (`demarrer()`) pour redémarrer FastAPI et recharger les caches tabulaire et géographique.
 2. Actualiser les données importées dans Power BI.
 
 Ces deux opérations sont déclenchées manuellement.
@@ -246,24 +261,48 @@ Les taux de réduction individuels sont calculés à partir des volumes en octet
 
 La compression GZip réduit significativement le volume des données transférées, notamment pour la route `/communes`, dont le volume est réduit de 95,50 %.
 
-### 8.4. Bilan des performances
+
+### 8.4. Validation et performances cartographiques
+
+Tests réalisés dans `notebooks/cartographie.ipynb` sur le département pilote du Pas-de-Calais (62).
+
+| Contrôle | Résultat |
+| --- | --- |
+| Génération des GeoJSON pour les six KPI | Validée |
+| Requêtes HTTP cartographiques | 6/6 |
+| Nombre de communes représentées | 887 |
+| Type MIME | `application/geo+json` |
+| Taille des GeoJSON générés | 4,24 à 4,25 Mo |
+| Temps de réponse HTTP | 1,068 à 1,623 s |
+| Temps de démarrage de l'API avec les deux caches | 123,22 s |
+
+Les résultats correspondent à des mesures ponctuelles en environnement local.
+
+
+### 8.5. Bilan des performances
 
 Les performances observées confirment la pertinence des choix techniques retenus :
 
 - Chargement initial des trois vues SQL en mémoire.
+- Chargement et indexation des géométries communales par département en mémoire.
 - Consultation sans recalcul des KPI ni interrogation supplémentaire de MySQL.
 - Filtrage des données côté API.
+- Génération dynamique des GeoJSON communaux à partir des deux caches, sans lecture ni écriture sur disque.
 - Compression GZip des réponses volumineuses.
 
-À ce stade, les résultats obtenus ne justifient pas l'ajout d'une dépendance supplémentaire telle qu'ORJSON.
+Les temps de réponse observés sont compatibles avec une exploitation locale dans Power BI, en mode Import et pour la cartographie dynamique.
+
+La recette finale du 18/12/2026 confirme la conformité des résultats fonctionnels, des volumes, de l'authentification et des routes cartographiques. Le temps de démarrage de l'API est de 127,83 s. Les temps de consultation cartographique observés sur le département pilote varient de 2,02 à 2,53 s selon le KPI.
+
 
 ## 9. Limites
 
 - API exécutée localement, adaptée à la démonstration et reproductible sur un autre environnement après installation et configuration des prérequis. Aucun déploiement sur un serveur distant n'est prévu dans le périmètre du projet.
 - Authentification par clé API sans HTTPS dans l'environnement local.
-- Consommation de mémoire liée au chargement intégral des vues SQL.
-- Actualisation du cache nécessitant un redémarrage du serveur.
+- Consommation de mémoire liée au chargement intégral des vues SQL et des géométries communales.
+- Route cartographique sans authentification, réservée à l'utilisation locale.
+- Actualisation des deux caches nécessitant un redémarrage du serveur.
 - Mesures de performances ponctuelles réalisées en environnement local.
 - Absence de tests de charge simultanée.
 - Absence de simulation d'indisponibilité du cache (HTTP 503).
-- Performances d'importation dans Power BI restant à valider.
+- Absence de benchmark exhaustif des performances cartographiques et de navigation dans Power BI.

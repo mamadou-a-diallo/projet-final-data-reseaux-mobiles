@@ -141,7 +141,7 @@ def analyser_correspondances(datasets_a_analyser, codes_insee_geo):
     return codes_a_analyser
 
 
-# c-bis.1. Chargement et validation du référentiel complémentaire
+# Chargement et validation du référentiel complémentaire
 
 def charger_reference_geo(chemin_reference, codes_insee_geo, departements_geo):
     """Charge et valide le référentiel complémentaire API Géo."""
@@ -196,7 +196,7 @@ def charger_reference_geo(chemin_reference, codes_insee_geo, departements_geo):
     return df_reference_geo, champs_disponibles
 
 
-# c-bis.2. Construction du mapping des anciens codes INSEE
+# Construction du mapping des anciens codes INSEE
 
 def construire_mapping_communes(df_reference_geo, champs_disponibles,
                                 codes_a_analyser, codes_insee_geo):
@@ -774,7 +774,7 @@ def harmoniser_intersources(df_anfr_site_clean, df_arcep_qos_clean,
             datasets_a_analyser, codes_insee_geo
         )
 
-        # c-bis. Référentiel complémentaire
+        # Référentiel complémentaire
 
         df_reference_geo, champs_disponibles = charger_reference_geo(
             chemin_reference, codes_insee_geo, departements_geo
